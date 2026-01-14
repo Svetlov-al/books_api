@@ -7,9 +7,11 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"books-api/internal/storage"
 
+	inmemorycache "github.com/Svetlov-al/in-memory-cache"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/render"
@@ -27,7 +29,7 @@ type ErrorResponse struct {
 	Error string `json:"error"`
 }
 
-func New(logger *slog.Logger, bookGetter BookGetter) http.HandlerFunc {
+func New(logger *slog.Logger, bookGetter BookGetter, cache inmemorycache.Cache) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.book.get.New"
 
@@ -42,8 +44,20 @@ func New(logger *slog.Logger, bookGetter BookGetter) http.HandlerFunc {
 			render.JSON(w, r, ErrorResponse{Error: "id is empty"})
 			return
 		}
-		book, err := bookGetter.GetBook(r.Context(), id)
 
+		// Проверяем кеш
+		cacheKey := "book:" + id
+		if cachedValue, err := cache.Get(cacheKey); err == nil {
+			if cachedBook, ok := cachedValue.(*models.Book); ok {
+				logger.Debug("book found in cache", slog.String("id", id))
+				render.Status(r, http.StatusOK)
+				render.JSON(w, r, Response{Book: cachedBook})
+				return
+			}
+		}
+
+		// Если нет в кеше, идем в БД
+		book, err := bookGetter.GetBook(r.Context(), id)
 		if err != nil {
 			switch {
 			case errors.Is(err, storage.ErrBookNotFound):
@@ -56,6 +70,11 @@ func New(logger *slog.Logger, bookGetter BookGetter) http.HandlerFunc {
 				render.JSON(w, r, ErrorResponse{Error: "failed to get book"})
 			}
 			return
+		}
+
+		// Сохраняем в кеш на 5 минут
+		if err := cache.Set(cacheKey, book, 5*time.Minute); err != nil {
+			logger.Warn("failed to set cache", sl.Err(err))
 		}
 
 		render.Status(r, http.StatusOK)

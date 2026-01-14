@@ -9,6 +9,7 @@ import (
 
 	"books-api/internal/storage"
 
+	inmemorycache "github.com/Svetlov-al/in-memory-cache"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/render"
@@ -26,7 +27,7 @@ type Response struct {
 	Message string `json:"message"`
 }
 
-func New(logger *slog.Logger, bookDeleter BookDeleter) http.HandlerFunc {
+func New(logger *slog.Logger, bookDeleter BookDeleter, cache inmemorycache.Cache) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.book.delete.New"
 
@@ -57,6 +58,13 @@ func New(logger *slog.Logger, bookDeleter BookDeleter) http.HandlerFunc {
 			}
 			return
 		}
+
+		// Инвалидируем кеш после удаления
+		cacheKey := "book:" + id
+		if err := cache.Delete(cacheKey); err != nil {
+			logger.Warn("failed to delete cache", sl.Err(err), slog.String("key", cacheKey))
+		}
+		_ = cache.Delete("books:all")
 
 		render.Status(r, http.StatusOK)
 		render.JSON(w, r, Response{Message: "book deleted successfully"})

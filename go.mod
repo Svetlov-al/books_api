@@ -2,7 +2,10 @@ module books-api
 
 go 1.25.5
 
-require go.mongodb.org/mongo-driver v1.17.6
+require (
+	github.com/Svetlov-al/in-memory-cache v0.0.0-20260113144030-236717e0c6d0
+	go.mongodb.org/mongo-driver v1.17.6
+)
 
 require (
 	github.com/ajg/form v1.5.1 // indirect
@@ -13,12 +16,11 @@ require (
 
 require (
 	github.com/BurntSushi/toml v1.6.0 // indirect
-	github.com/Svetlov-al/in-memory-cache v0.0.0-20260113144030-236717e0c6d0 // indirect
 	github.com/fatih/color v1.18.0
 	github.com/go-chi/chi/v5 v5.2.3
 	github.com/go-chi/render v1.0.3
 	github.com/golang/snappy v0.0.4 // indirect
-	github.com/ilyakaznacheev/cleanenv v1.5.0 // indirect
+	github.com/ilyakaznacheev/cleanenv v1.5.0
 	github.com/joho/godotenv v1.5.1 // indirect
 	github.com/klauspost/compress v1.16.7 // indirect
 	github.com/montanaflynn/stats v0.7.1 // indirect

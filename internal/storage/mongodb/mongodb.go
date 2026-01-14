@@ -77,3 +77,17 @@ func (s *Storage) DeleteBook(ctx context.Context, id string) error {
 	}
 	return nil
 }
+
+func (s *Storage) ListBooks(ctx context.Context) ([]*models.Book, error) {
+	cur, err := s.db.Collection(s.cfg.Storage.MongoDB.Collection).Find(ctx, bson.D{})
+	if err != nil {
+		return nil, err
+	}
+	defer cur.Close(ctx)
+
+	var books []*models.Book
+	if err := cur.All(ctx, &books); err != nil {
+		return nil, err
+	}
+	return books, nil
+}

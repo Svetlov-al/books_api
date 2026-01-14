@@ -10,6 +10,7 @@ import (
 
 	"books-api/internal/storage"
 
+	inmemorycache "github.com/Svetlov-al/in-memory-cache"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/render"
 )
@@ -32,7 +33,7 @@ type ErrorResponse struct {
 	Error string `json:"error"`
 }
 
-func New(logger *slog.Logger, bookCreator BookCreator) http.HandlerFunc {
+func New(logger *slog.Logger, bookCreator BookCreator, cache inmemorycache.Cache) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.book.save.New"
 
@@ -83,6 +84,12 @@ func New(logger *slog.Logger, bookCreator BookCreator) http.HandlerFunc {
 				render.JSON(w, r, ErrorResponse{Error: "failed to create book"})
 			}
 			return
+		}
+
+		// Инвалидируем кеш списка (и потенциального объекта по ID)
+		_ = cache.Delete("books:all")
+		if book.ID != "" {
+			_ = cache.Delete("book:" + book.ID)
 		}
 
 		render.Status(r, http.StatusCreated)
