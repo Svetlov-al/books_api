@@ -1,0 +1,45 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: books-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: books
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - books-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  books-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: books-api
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    environment:
+      - ENV=local
+      - MONGODB_URL=mongodb://mongodb:27017
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    volumes:
+      - ./config:/root/config
+    networks:
+      - books-network
+    command: ["./books-api"]
+
+volumes:
+  mongodb_data:
+
+networks:
+  books-network:
+    driver: bridge

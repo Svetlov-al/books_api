@@ -1,0 +1,13 @@
+env: "local"
+storage:
+  mongodb:
+    url: "mongodb://localhost:27017"
+    database: "books"
+    collection: "books-collection"
+
+http_server:
+  user: "admin"
+  password: "admin"
+  address: "0.0.0.0:8082"
+  timeout: 10
+  idle_timeout: 60
