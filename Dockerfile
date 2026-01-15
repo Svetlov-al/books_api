@@ -10,7 +10,8 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o books-api ./cmd/books
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=arm64 \
+	go build -ldflags="-s -w" -o books-api ./cmd/books
 
 FROM alpine:latest
 
@@ -22,6 +23,8 @@ COPY --from=builder /app/books-api .
 COPY --from=builder /app/config ./config
 
 EXPOSE 8082
+
+RUN chmod +x /root/books-api
 
 WORKDIR /root
 

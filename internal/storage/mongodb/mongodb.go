@@ -40,7 +40,11 @@ func (s *Storage) GetBook(ctx context.Context, id string) (*models.Book, error) 
 }
 
 func (s *Storage) CreateBook(ctx context.Context, book *models.Book) error {
-	result, err := s.db.Collection(s.cfg.Storage.MongoDB.Collection).InsertOne(ctx, book)
+	if book.ID == "" {
+		book.ID = primitive.NewObjectID().Hex()
+	}
+
+	_, err := s.db.Collection(s.cfg.Storage.MongoDB.Collection).InsertOne(ctx, book)
 	if err != nil {
 		if mongo.IsDuplicateKeyError(err) {
 			return storage.ErrBookAlreadyExists
@@ -48,11 +52,6 @@ func (s *Storage) CreateBook(ctx context.Context, book *models.Book) error {
 		return err
 	}
 
-	if oid, ok := result.InsertedID.(string); ok {
-		book.ID = oid
-	} else if oid, ok := result.InsertedID.(primitive.ObjectID); ok {
-		book.ID = oid.Hex()
-	}
 	return nil
 }
 
